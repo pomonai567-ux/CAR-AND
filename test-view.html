@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>GLB test viewer</title>
+<style>html,body{margin:0;height:100%;background:#0b0f18;overflow:hidden}canvas{display:block;width:100vw;height:100vh}#err{position:fixed;left:10px;top:10px;color:#f66;font:13px monospace;white-space:pre-wrap;max-width:80vw;z-index:5}</style>
+</head><body><div id="err"></div>
+<script src="three.min.js"></script>
+<script src="tools/GLTFLoader.js"></script>
+<script src="tools/meshopt_decoder.js"></script>
+<script>
+(function(){
+  const q = new URLSearchParams(location.search);
+  const model = q.get('m') || 'models-src/porsche-911-gt3-low.glb';
+  const rotY = parseFloat(q.get('rot') || '0');
+  const view = q.get('view') || '34';
+  const targetLen = parseFloat(q.get('len') || '0');
+  let paintNames = [];
+  try { paintNames = JSON.parse(q.get('paint') || '[]'); } catch(e) {}
+  const paintHex = q.get('col') || '#d5001c';
+  const paintRough = parseFloat(q.get('rough') || '0.3');
+  const paintMetal = parseFloat(q.get('metal') || '0.55');
+  const errEl = document.getElementById('err');
+  window.addEventListener('error', (e) => { errEl.textContent += (e.message || e) + '\n'; });
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0f18);
+  // studio env (same as app)
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.0, '#1b2434'); g.addColorStop(0.42, '#0e1420'); g.addColorStop(0.52, '#222a3a'); g.addColorStop(0.62, '#0a0d14'); g.addColorStop(1.0, '#040507');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 512);
+  const box = (x, y, w, h, a) => { const gr = ctx.createRadialGradient(x+w/2, y+h/2, 0, x+w/2, y+h/2, Math.max(w,h)*0.75); gr.addColorStop(0, 'rgba(255,255,255,'+a+')'); gr.addColorStop(0.55, 'rgba(220,235,255,'+(a*0.5)+')'); gr.addColorStop(1, 'rgba(200,220,255,0)'); ctx.fillStyle = gr; ctx.fillRect(x,y,w,h); };
+  box(90,28,330,70,0.95); box(540,40,300,60,0.85); box(760,150,180,30,0.5); box(40,150,150,28,0.45); box(360,210,340,26,0.55); box(120,330,240,40,0.16); box(640,320,240,40,0.14);
+  const tex = new THREE.CanvasTexture(cv); tex.mapping = THREE.EquirectangularReflectionMapping; tex.encoding = THREE.sRGBEncoding;
+  const pm = new THREE.PMREMGenerator(renderer); pm.compileEquirectangularShader();
+  const env = pm.fromEquirectangular(tex).texture; scene.environment = env;
+  scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x0a0c12, 0.7));
+  const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(5, 10, -5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -5; key.shadow.camera.right = 5; key.shadow.camera.top = 5; key.shadow.camera.bottom = -5; scene.add(key);
+  const fill = new THREE.DirectionalLight(0x8fb8ff, 0.9); fill.position.set(-7, 6, 5); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffd9b8, 0.9); rim.position.set(1.5, 5, 8); scene.add(rim);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.MeshStandardMaterial({ color: 0x10151f, metalness: 0.7, roughness: 0.3 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 200);
+  const carRoot = new THREE.Group(); scene.add(carRoot);
+  const loader = new THREE.GLTFLoader();
+  if (window.MeshoptDecoder) loader.setMeshoptDecoder(MeshoptDecoder);
+  fetch(model).then(r => r.arrayBuffer()).then(buf => {
+    loader.parse(buf, '', (gltf) => {
+      const sc = gltf.scene;
+      carRoot.add(sc);
+      sc.updateMatrixWorld(true);
+      const box3 = new THREE.Box3().setFromObject(sc);
+      const size = box3.getSize(new THREE.Vector3());
+      const center = box3.getCenter(new THREE.Vector3());
+      const s = targetLen > 0 ? targetLen / size.z : 1;
+      const wrap = new THREE.Group();
+      wrap.add(sc);
+      wrap.position.set(center.x * s, -box3.min.y * s, center.z * s);
+      wrap.scale.set(s, s, s);
+      carRoot.add(wrap);
+      carRoot.rotation.y = rotY;
+      let tris = 0, meshes = 0; const mats = new Map();
+      sc.traverse(o => {
+        if (o.isMesh) {
+          meshes++; o.castShadow = true; o.receiveShadow = true;
+          if (o.geometry) { const idx = o.geometry.index; tris += idx ? idx.count / 3 : (o.geometry.attributes.position ? o.geometry.attributes.position.count / 3 : 0); }
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          ms.forEach(m => mats.set(m.name, m));
+        }
+      });
+      if (paintNames.length) {
+        const col = new THREE.Color(paintHex);
+        paintNames.forEach(n => {
+          const m = mats.get(n);
+          if (m) { m.color.copy(col); m.roughness = paintRough; m.metalness = paintMetal; m.needsUpdate = true; }
+        });
+      }
+      const info = { size: size.toArray().map(v => +v.toFixed(3)), center: center.toArray().map(v => +v.toFixed(3)), min: box3.min.toArray().map(v => +v.toFixed(3)), scale: +s.toFixed(3), tris, meshes, nMat: mats.size };
+      window.__tv = { ready: true, info, scene, camera, carRoot, wrap, gltf, THREE };
+      const pre = document.createElement('div');
+      pre.style.cssText = 'position:fixed;left:8px;bottom:8px;color:#9fb;font:11px monospace;opacity:.7';
+      pre.textContent = JSON.stringify(info);
+      document.body.appendChild(pre);
+    }, (e) => { errEl.textContent += 'parse error: ' + (e && e.message || e) + '\n'; console.error(e); });
+  }).catch(e => { errEl.textContent += 'fetch error: ' + e + '\n'; console.error(e); });
+  function setView(az, el, dist, lookY) {
+    const x = Math.sin(az) * Math.cos(el) * dist, y = Math.sin(el) * dist + lookY, z = -Math.cos(az) * Math.cos(el) * dist;
+    camera.position.set(x, y, z); camera.lookAt(0, lookY, 0);
+  }
+  const views = {
+    '34': [-0.62, 0.20, 8.2, 0.62], 'front': [0, 0.12, 8.2, 0.6], 'rear': [Math.PI, 0.16, 8.2, 0.6],
+    'side': [Math.PI / 2, 0.08, 8.6, 0.6], 'top': [0.001, 1.2, 9, 0.5], 'low': [-0.8, 0.06, 7.5, 0.55], 'r34': [2.4, 0.2, 8.2, 0.62]
+  };
+  const v = views[view] || views['34'];
+  setView(v[0], v[1], v[2], v[3]);
+  window.__setView = (az, el, dist, lookY) => setView(az, el, dist, lookY);
+  function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); }
+  loop();
+})();
+</script></body></html>

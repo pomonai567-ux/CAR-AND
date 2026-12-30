@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070c">
+<meta name="description" content="APEX MOTORS — премиальный автосалон легендарных спорткаров: Porsche, BMW, Mercedes-AMG, Audi, Lamborghini, Nissan GT-R. Смотри детали и катайся на тест-драйве прямо в браузере.">
+<title>APEX MOTORS — легендарные спорткары</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== ЗАГРУЗКА 3D-МОДЕЛЕЙ ===================== -->
+  <div id="loader">
+    <div class="loader-box">
+      <div class="loader-logo">APEX<span>MOTORS</span></div>
+      <div class="loader-title">ЗАГРУЖАЕМ 3D-МОДЕЛИ</div>
+      <div class="loader-bar"><i id="loaderFill"></i></div>
+      <div class="loader-meta">
+        <span id="loaderInfo">Готовим шоурум…</span>
+        <b id="loaderPct">0%</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ШОУРУМ ===================== -->
+  <div id="showUI">
+    <div class="bg-layer"></div>
+    <div class="watermark" id="watermarkWrap" aria-hidden="true">
+      <div class="wm-brand" id="watermark">PORSCHE</div>
+      <div class="wm-model" id="watermarkModel">911 Turbo S</div>
+    </div>
+    <canvas id="showCanvas"></canvas>
+    <div class="vignette"></div>
+
+    <header class="topbar">
+      <div class="logo" id="logoLink" aria-label="APEX MOTORS">
+        <svg class="logo-mark" viewBox="0 0 34 34" aria-hidden="true">
+          <path d="M3 28 L17 4 L31 28 H23.5 L17 16.2 L10.5 28 Z" fill="currentColor"/>
+          <path d="M12.5 28 L17 20.5 L21.5 28 Z" fill="currentColor" opacity=".55"/>
+        </svg>
+        <span class="logo-text">APEX<span>MOTORS</span></span>
+      </div>
+      <nav class="topnav">
+        <button class="navLink" id="navCatalog">Каталог</button>
+        <button class="navLink" id="navDetails">Характеристики</button>
+        <button class="navDrive" id="navDrive">ТЕСТ-ДРАЙВ</button>
+      </nav>
+      <div class="topRight">
+        <button class="btn primary sm top-drive" id="topDriveBtn">ТЕСТ-ДРАЙВ</button>
+        <button class="icon-btn sound-toggle" title="Выключить звук" aria-label="Выключить звук">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h4l5 4.2V4.8L8 9H4z"/>
+            <path class="wave" d="M15.6 8.4a5.2 5.2 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path class="wave" d="M18.2 5.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <aside class="brandRail" id="brandRail" aria-label="Автомобили"></aside>
+
+    <section class="heroInfo" id="heroInfo">
+      <div class="heroBrand" id="heroBrand">PORSCHE</div>
+      <h1 class="heroModel" id="heroModel">911 Turbo S</h1>
+      <p class="heroTag" id="heroTag">Икона с мотором сзади</p>
+      <div class="quickSpecs">
+        <div class="qs">
+          <div class="qsVal"><span id="qsPower">650</span><i>л.с.</i></div>
+          <div class="qsLbl">Мощность</div>
+        </div>
+        <div class="qs">
+          <div class="qsVal"><span id="qsAccel">2.7</span><i>с</i></div>
+          <div class="qsLbl">0–100 км/ч</div>
+        </div>
+        <div class="qs">
+          <div class="qsVal"><span id="qsTop">330</span><i>км/ч</i></div>
+          <div class="qsLbl">Максимум</div>
+        </div>
+        <div class="qs qsPrice">
+          <div class="qsVal qsPriceVal" id="heroPrice">от 24 500 000 ₽</div>
+          <div class="qsLbl">Цена</div>
+        </div>
+      </div>
+      <div class="heroActions">
+        <button class="btn primary lg" id="btnDrive"><span class="btn-ico">▶</span>ТЕСТ-ДРАЙВ</button>
+        <button class="btn ghost lg" id="btnDetails">ХАРАКТЕРИСТИКИ</button>
+      </div>
+    </section>
+
+    <div class="colorBar">
+      <div class="colorName" id="colorName">Красный Guards</div>
+      <div class="swatches" id="colorBar"></div>
+    </div>
+
+    <div class="dragHint"><span class="mouseIco"></span>Потяни, чтобы вращать · колесо — приблизить</div>
+  </div>
+
+  <!-- ===================== КАТАЛОГ ===================== -->
+  <div id="catalog" class="overlay hidden">
+    <div class="cat-head">
+      <div>
+        <div class="cat-kicker">APEX MOTORS · КОЛЛЕКЦИЯ</div>
+        <h2 class="cat-title">КАТАЛОГ <span>АВТОМОБИЛЕЙ</span></h2>
+      </div>
+      <button class="icon-btn big" id="catalogClose" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="cat-grid" id="catalogGrid"></div>
+    <div class="cat-foot">
+      <span>Выбери автомобиль, рассмотри его в шоуруме и отправляйся на тест-драйв по трассе APEX RACEWAY</span>
+      <span class="cat-credit">3D-модели — Sketchfab-авторы (CC BY 4.0): ChevroletSS, Ricy, Yan Carvalho, wallon, jpo1703, Tanvir.Ahmed · оптимизированы для веба</span>
+    </div>
+  </div>
+
+  <!-- ===================== ХАРАКТЕРИСТИКИ ===================== -->
+  <div id="details" class="overlay hidden">
+    <div class="drawer-scrim"></div>
+    <aside class="drawer">
+      <div class="drawer-inner" id="detailsBody"></div>
+    </aside>
+  </div>
+
+  <!-- ===================== ТЕСТ-ДРАЙВ ===================== -->
+  <div id="driveUI" class="hidden">
+    <canvas id="driveCanvas"></canvas>
+    <canvas id="cockpitLayer"></canvas>
+    <div class="drive-vignette"></div>
+
+    <div class="hud hud-top-left">
+      <div class="hud-car"><span id="hudCarBrand">PORSCHE</span><b id="hudCarModel">911 Turbo S</b></div>
+      <div class="lap-cur">
+        <span class="hud-lbl">ТЕКУЩИЙ КРУГ</span>
+        <b id="hudLapCur">0:00.00</b>
+      </div>
+      <div class="lap-rows">
+        <div><span class="hud-lbl">ЛУЧШЕЕ</span><b id="hudLapBest">--:--.--</b></div>
+        <div><span class="hud-lbl">ПОСЛЕДНИЙ</span><b id="hudLapLast">--:--.--</b></div>
+        <div><span class="hud-lbl">КРУГ №</span><b id="hudLapNo">1</b></div>
+      </div>
+      <div class="cp-row"><i id="cp1"></i><i id="cp2"></i><i id="cp3"></i><i id="cp4"></i></div>
+    </div>
+
+    <div class="hud hud-top-right">
+      <div class="mm-wrap"><canvas id="minimap" width="176" height="176"></canvas></div>
+      <div class="drive-top-btns">
+        <button class="icon-btn" id="driveResetBtn" title="Вернуть на трассу (R)" aria-label="Вернуть на трассу">⟲</button>
+        <button class="icon-btn cam-btn" id="driveCamBtn" title="Камера: КОКПИТ (C)" aria-label="Камера">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 7.5h3l1.4-2h8.2l1.4 2h3A1.5 1.5 0 0 1 22 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5V9a1.5 1.5 0 0 1 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="12" cy="13.4" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="drivePauseBtn" title="Пауза (Esc)" aria-label="Пауза">❚❚</button>
+        <button class="icon-btn sound-toggle" title="Выключить звук" aria-label="Выключить звук">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h4l5 4.2V4.8L8 9H4z"/>
+            <path class="wave" d="M15.6 8.4a5.2 5.2 0 0 1 0 7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path class="wave" d="M18.2 5.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="btn ghost sm" id="exitDrive">← В АВТОСАЛОН</button>
+      </div>
+    </div>
+
+    <div class="hud hud-bottom-right">
+      <div class="speedo">
+        <div class="speedNums"><span id="spdVal">0</span><span class="spd-unit">км/ч</span></div>
+        <div class="speedMeta">
+          <span class="gearBox">ПЕРЕДАЧА <b id="gearVal">N</b></span>
+          <span class="circuit" id="hudLocName">APEX RACEWAY</span>
+        </div>
+        <div class="spd-bar"><i id="spdFill"></i></div>
+      </div>
+    </div>
+
+    <div class="loc-bar" id="locBar" aria-label="Локации"></div>
+
+    <div class="driveHint" id="driveHint">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> или стрелки — газ, тормоз, руль</span>
+      <span><kbd>Пробел</kbd> — ручник и занос</span>
+      <span><kbd>C</kbd> — камера (кокпит / капот / снаружи)</span>
+      <span><kbd>1</kbd>–<kbd>4</kbd> — локации · <kbd>R</kbd> — на трассу · <kbd>Esc</kbd> — пауза</span>
+    </div>
+
+    <div id="banner" class="banner">
+      <div id="bannerTitle"></div>
+      <div id="bannerSub"></div>
+    </div>
+
+    <div id="touchControls">
+      <div class="tc-left">
+        <button class="tbtn tbtn-steer" id="tLeft" aria-label="Руль влево">‹</button>
+        <button class="tbtn tbtn-steer" id="tRight" aria-label="Руль вправо">›</button>
+      </div>
+      <div class="tc-right">
+        <button class="tbtn tbtn-hand" id="tHand" aria-label="Ручник">РУЧНИК</button>
+        <button class="tbtn tbtn-brake" id="tBrake" aria-label="Тормоз">ТОРМОЗ</button>
+        <button class="tbtn tbtn-gas" id="tGas" aria-label="Газ">ГАЗ</button>
+      </div>
+    </div>
+
+    <div id="drivePause" class="hidden">
+      <div class="pause-card">
+        <div class="pause-kicker" id="pauseLocKicker">ТЕСТ-ДРАЙВ · APEX RACEWAY</div>
+        <h2>ПАУЗА</h2>
+        <p>Передохни. Трасса никуда не денется.</p>
+        <div class="pause-label">ЛОКАЦИЯ</div>
+        <div class="pause-locs" id="pauseLocs"></div>
+        <button class="btn primary lg" id="btnResumeDrive">ПРОДОЛЖИТЬ</button>
+        <button class="btn ghost lg" id="btnPauseCam">КАМЕРА: КОКПИТ</button>
+        <button class="btn ghost lg" id="btnRestartDrive">ЗАНОВО</button>
+        <button class="btn ghost lg" id="btnQuitDrive">В АВТОСАЛОН</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>/*__THREE__*/</script>
+<script>/*__LOADERS__*/</script>
+<script>/*__MODELS__*/</script>
+<script>/*__JS__*/</script>
+</body>
+</html>
